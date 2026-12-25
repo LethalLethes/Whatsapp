@@ -1,0 +1,22 @@
+name: WhatsApp
+options:
+  bundleIdPrefix: com.lethallethes
+  deploymentTarget:
+    iOS: "16.0"
+targets:
+  WhatsApp:
+    type: application
+    platform: iOS
+    sources:
+      - path: WhatsApp
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.lethallethes.whatsapp
+        PRODUCT_NAME: WhatsApp
+        SWIFT_VERSION: "5.0"
+        TARGETED_DEVICE_FAMILY: "1"
+        IPHONEOS_DEPLOYMENT_TARGET: "16.0"
+        GENERATE_INFOPLIST_FILE: YES
+        INFOPLIST_KEY_CFBundleDisplayName: WhatsApp
+        INFOPLIST_KEY_UIUserInterfaceStyle: Dark
+        INFOPLIST_KEY_LSApplicationCategoryType: public.app-category.social-networking
