@@ -61,7 +61,6 @@ struct WhatsAppBrowserScreen: View {
                     isLoading: $isLoading,
                     loadError: $loadError
                 )
-                .ignoresSafeArea(edges: .bottom)
 
                 if let loadError {
                     VStack(spacing: 14) {
@@ -152,15 +151,15 @@ struct WhatsAppWebView: UIViewRepresentable {
     func makeUIView(context: Context) -> WKWebView {
         let config = WKWebViewConfiguration()
         config.websiteDataStore = .default()
-        config.defaultWebpagePreferences.preferredContentMode = .desktop
+        config.defaultWebpagePreferences.preferredContentMode = .mobile
 
         let view = WKWebView(frame: .zero, configuration: config)
         view.navigationDelegate = context.coordinator
         view.uiDelegate = context.coordinator
         view.allowsBackForwardNavigationGestures = true
         view.scrollView.keyboardDismissMode = .interactive
-        view.scrollView.contentInsetAdjustmentBehavior = .never
-        view.customUserAgent = "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Safari/605.1.15"
+        view.scrollView.contentInsetAdjustmentBehavior = .automatic
+        view.scrollView.alwaysBounceVertical = true
 
         webView = view
         view.load(URLRequest(url: URL(string: "https://web.whatsapp.com/")!))
