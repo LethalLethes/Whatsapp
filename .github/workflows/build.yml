@@ -1,28 +1,52 @@
 name: Build iOS IPA
 
 on:
+  push:
+    paths:
+      - "WhatsApp/**"
+      - "project.yml"
+      - ".github/workflows/build.yml"
   workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ios-ipa-${{ github.ref }}
+  cancel-in-progress: true
 
 jobs:
   build:
+    name: Build physical-device IPA (arm64)
     runs-on: macos-15
+    timeout-minutes: 30
+
     steps:
       - name: Checkout
         uses: actions/checkout@v4
 
       - name: Select Xcode
-        run: sudo xcode-select -s /Applications/Xcode.app
+        run: |
+          sudo xcode-select -s /Applications/Xcode.app
+          xcodebuild -version
 
       - name: Install XcodeGen
-        run: brew install xcodegen
+        run: |
+          brew install xcodegen
+          xcodegen --version
 
-      - name: Generate Xcode project
-        run: xcodegen generate
+      - name: Generate and verify Xcode project
+        run: |
+          set -euo pipefail
+          test -f project.yml
+          xcodegen generate --spec project.yml
+          test -d WhatsApp.xcodeproj
+          xcodebuild -list -project WhatsApp.xcodeproj
 
-      - name: Build device app (arm64)
+      - name: Build for physical iPhone (arm64, unsigned)
         run: |
           set -o pipefail
-          xcodebuild \
+          xcodebuild clean build \
             -project WhatsApp.xcodeproj \
             -scheme WhatsApp \
             -configuration Release \
@@ -30,18 +54,34 @@ jobs:
             -destination 'generic/platform=iOS' \
             -derivedDataPath build \
             ARCHS=arm64 \
+            ONLY_ACTIVE_ARCH=NO \
             CODE_SIGNING_ALLOWED=NO \
-            build
+            CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGN_IDENTITY=""
 
-      - name: Package unsigned IPA
+      - name: Verify and package IPA
         run: |
-          mkdir -p Payload
-          cp -R build/Build/Products/Release-iphoneos/WhatsApp.app Payload/
-          /usr/bin/zip -r WhatsApp-unsigned.ipa Payload
+          set -euo pipefail
+          APP_PATH="build/Build/Products/Release-iphoneos/WhatsApp.app"
+          test -d "$APP_PATH"
+          test -f "$APP_PATH/Info.plist"
+          EXECUTABLE=$(/usr/libexec/PlistBuddy -c 'Print :CFBundleExecutable' "$APP_PATH/Info.plist")
+          test -f "$APP_PATH/$EXECUTABLE"
+          ARCHS=$(/usr/bin/lipo -archs "$APP_PATH/$EXECUTABLE")
+          echo "Built executable architectures: $ARCHS"
+          echo "$ARCHS" | grep -qw arm64
 
-      - name: Upload IPA artifact
+          rm -rf Payload WhatsApp-unsigned.ipa
+          mkdir Payload
+          cp -R "$APP_PATH" Payload/
+          /usr/bin/zip -qry WhatsApp-unsigned.ipa Payload
+          /usr/bin/unzip -t WhatsApp-unsigned.ipa
+          test -s WhatsApp-unsigned.ipa
+
+      - name: Upload unsigned IPA
         uses: actions/upload-artifact@v4
         with:
           name: WhatsApp-unsigned-IPA
           path: WhatsApp-unsigned.ipa
           if-no-files-found: error
+          retention-days: 14
