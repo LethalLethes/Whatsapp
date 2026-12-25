@@ -1,5 +1,6 @@
 import SwiftUI
 import WebKit
+import UIKit
 
 @main
 struct WhatsAppApp: App {
@@ -48,7 +49,7 @@ struct WhatsAppBrowserScreen: View {
 struct WhatsAppWebView: UIViewRepresentable {
     let reloadID: UUID
 
-    func makeCoordinator() -> Coordinator { Coordinator() }
+    func makeCoordinator() -> Coordinator { Coordinator(lastReloadID: reloadID) }
 
     func makeUIView(context: Context) -> WKWebView {
         let config = WKWebViewConfiguration()
@@ -72,7 +73,9 @@ struct WhatsAppWebView: UIViewRepresentable {
     }
 
     final class Coordinator: NSObject, WKNavigationDelegate, WKUIDelegate {
-        var lastReloadID = UUID()
+        var lastReloadID: UUID
+
+        init(lastReloadID: UUID) { self.lastReloadID = lastReloadID }
 
         func webView(_ webView: WKWebView, didFail navigation: WKNavigation!, withError error: Error) {
             print("WhatsApp Web navigation failed: \(error.localizedDescription)")
